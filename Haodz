@@ -1,0 +1,261 @@
+-- // GUI bay quanh người chơi + Sky Platform + Orbit nâng người + Camera tự do v9 by Chồng chat
+
+if game.CoreGui:FindFirstChild("OrbitGui") then
+	game.CoreGui:FindFirstChild("OrbitGui"):Destroy()
+end
+
+local gui = Instance.new("ScreenGui")
+gui.Name = "OrbitGui"
+gui.ResetOnSpawn = false
+gui.Parent = game.CoreGui
+
+local frame = Instance.new("Frame")
+frame.Size = UDim2.new(0, 280, 0, 250)
+frame.Position = UDim2.new(0.5, -140, 0.5, -125)
+frame.BackgroundColor3 = Color3.fromRGB(25, 25, 25)
+frame.BorderSizePixel = 0
+frame.Active = true
+frame.Draggable = true
+frame.Parent = gui
+
+local title = Instance.new("TextLabel")
+title.Text = "pham kiu bai haodz"
+title.Size = UDim2.new(1, -30, 0, 30)
+title.Position = UDim2.new(0, 10, 0, 5)
+title.BackgroundTransparency = 1
+title.TextColor3 = Color3.new(1,1,1)
+title.Font = Enum.Font.SourceSansBold
+title.TextSize = 20
+title.Parent = frame
+
+local close = Instance.new("TextButton")
+close.Text = "X"
+close.Size = UDim2.new(0, 25, 0, 25)
+close.Position = UDim2.new(1, -30, 0, 5)
+close.BackgroundColor3 = Color3.fromRGB(150, 0, 0)
+close.TextColor3 = Color3.new(1,1,1)
+close.Font = Enum.Font.SourceSansBold
+close.Parent = frame
+close.MouseButton1Click:Connect(function() gui:Destroy() end)
+
+-- Ô nhập tên người chơi
+local nameBox = Instance.new("TextBox")
+nameBox.PlaceholderText = "Nhập tên người chơi..."
+nameBox.Size = UDim2.new(0.9, 0, 0, 30)
+nameBox.Position = UDim2.new(0.05, 0, 0, 45)
+nameBox.BackgroundColor3 = Color3.fromRGB(40, 40, 40)
+nameBox.TextColor3 = Color3.new(1,1,1)
+nameBox.Font = Enum.Font.SourceSans
+nameBox.TextSize = 18
+nameBox.Parent = frame
+
+-- Nút chạy orbit
+local runButton = Instance.new("TextButton")
+runButton.Text = "Run Orbit"
+runButton.Size = UDim2.new(0.9, 0, 0, 35)
+runButton.Position = UDim2.new(0.05, 0, 0, 85)
+runButton.BackgroundColor3 = Color3.fromRGB(0, 120, 255)
+runButton.TextColor3 = Color3.new(1,1,1)
+runButton.Font = Enum.Font.SourceSansBold
+runButton.TextSize = 20
+runButton.Parent = frame
+
+-- Thanh tốc độ
+local speedLabel = Instance.new("TextLabel")
+speedLabel.Text = "Tốc độ bay: 5"
+speedLabel.Size = UDim2.new(0.9, 0, 0, 20)
+speedLabel.Position = UDim2.new(0.05, 0, 0, 130)
+speedLabel.BackgroundTransparency = 1
+speedLabel.TextColor3 = Color3.new(1,1,1)
+speedLabel.TextSize = 16
+speedLabel.Parent = frame
+
+local leftArrow = Instance.new("TextButton")
+leftArrow.Text = "<"
+leftArrow.Size = UDim2.new(0, 25, 0, 25)
+leftArrow.Position = UDim2.new(0.05, 0, 0, 150)
+leftArrow.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+leftArrow.TextColor3 = Color3.new(1,1,1)
+leftArrow.Font = Enum.Font.SourceSansBold
+leftArrow.TextSize = 20
+leftArrow.Parent = frame
+
+local rightArrow = Instance.new("TextButton")
+rightArrow.Text = ">"
+rightArrow.Size = UDim2.new(0, 25, 0, 25)
+rightArrow.Position = UDim2.new(0.90, -25, 0, 150)
+rightArrow.BackgroundColor3 = Color3.fromRGB(60, 60, 60)
+rightArrow.TextColor3 = Color3.new(1,1,1)
+rightArrow.Font = Enum.Font.SourceSansBold
+rightArrow.TextSize = 20
+rightArrow.Parent = frame
+
+local sliderBar = Instance.new("Frame")
+sliderBar.Size = UDim2.new(0.75, 0, 0, 10)
+sliderBar.Position = UDim2.new(0.15, 0, 0, 157)
+sliderBar.BackgroundColor3 = Color3.fromRGB(50, 50, 50)
+sliderBar.BorderSizePixel = 0
+sliderBar.Parent = frame
+
+local sliderFill = Instance.new("Frame")
+sliderFill.Size = UDim2.new(0.01, 0, 1, 0)
+sliderFill.BackgroundColor3 = Color3.fromRGB(0, 255, 120)
+sliderFill.BorderSizePixel = 0
+sliderFill.Parent = sliderBar
+
+-- Nút Sky Platform góc dưới phải
+local skyButton = Instance.new("TextButton")
+skyButton.Text = "Sky Platform: OFF"
+skyButton.Size = UDim2.new(0, 100, 0, 30)
+skyButton.Position = UDim2.new(1, -110, 1, -40)
+skyButton.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+skyButton.TextColor3 = Color3.new(1,1,1)
+skyButton.Font = Enum.Font.SourceSansBold
+skyButton.TextSize = 14
+skyButton.Parent = frame
+
+-- Logic
+local plr = game.Players.LocalPlayer
+local orbiting = false
+local orbitTarget = nil
+local speed = 5
+local angle = 0
+local maxSpeed = 600
+local uis = game:GetService("UserInputService")
+
+local function updateSlider()
+	local percent = math.clamp(speed / maxSpeed, 0, 1)
+	sliderFill.Size = UDim2.new(percent, 0, 1, 0)
+	speedLabel.Text = "Tốc độ bay: " .. math.floor(speed)
+end
+
+updateSlider()
+
+leftArrow.MouseButton1Click:Connect(function()
+	speed = math.max(1, speed - 10)
+	updateSlider()
+end)
+
+rightArrow.MouseButton1Click:Connect(function()
+	speed = math.min(maxSpeed, speed + 10)
+	updateSlider()
+end)
+
+sliderBar.InputBegan:Connect(function(input)
+	if input.UserInputType == Enum.UserInputType.MouseButton1 or input.UserInputType == Enum.UserInputType.Touch then
+		local con
+		con = uis.InputChanged:Connect(function(m)
+			if m.UserInputType == Enum.UserInputType.MouseMovement or m.UserInputType == Enum.UserInputType.Touch then
+				local rel = (m.Position.X - sliderBar.AbsolutePosition.X) / sliderBar.AbsoluteSize.X
+				speed = math.clamp(rel * maxSpeed, 1, maxSpeed)
+				updateSlider()
+			end
+		end)
+		uis.InputEnded:Connect(function(m)
+			if m.UserInputType == Enum.UserInputType.MouseButton1 or m.UserInputType == Enum.UserInputType.Touch then
+				if con then con:Disconnect() end
+			end
+		end)
+	end
+end)
+
+-- Orbit logic
+runButton.MouseButton1Click:Connect(function()
+	if orbiting then
+		orbiting = false
+		orbitTarget = nil
+		runButton.Text = "Run Orbit"
+		return
+	end
+
+	local targetName = nameBox.Text
+	local target = nil
+	for _,v in pairs(game.Players:GetPlayers()) do
+		if string.lower(v.Name):find(string.lower(targetName)) then
+			target = v
+			break
+		end
+	end
+
+	if not target or not target.Character or not target.Character:FindFirstChild("HumanoidRootPart") then
+		title.Text = "Không tìm thấy người chơi!"
+		task.wait(1.5)
+		title.Text = "Orbit Menu + Sky Platform"
+		return
+	end
+
+	orbiting = true
+	orbitTarget = target
+	runButton.Text = "Dừng"
+	local hrp = plr.Character:WaitForChild("HumanoidRootPart")
+	local targetHRP = target.Character:FindFirstChild("HumanoidRootPart")
+
+	while orbiting and targetHRP and target.Character do
+		angle += speed / 200
+		local radius = 6
+		local x = math.cos(angle) * radius
+		local z = math.sin(angle) * radius
+
+		local targetPos = targetHRP.Position
+		local newY = skyEnabled and 1005 or targetPos.Y + 3
+		local newPos = Vector3.new(targetPos.X + x, newY, targetPos.Z + z)
+		
+		-- Chỉ di chuyển nhân vật, KHÔNG thay đổi hướng nhìn
+		hrp.CFrame = CFrame.new(newPos)
+
+		-- Nếu Sky Platform bật, nâng người orbit nhưng giữ hướng
+		if skyEnabled then
+			targetHRP.CFrame = CFrame.new(Vector3.new(targetPos.X, 1005, targetPos.Z))
+		end
+
+		task.wait(0.01)
+	end
+end)
+
+-- Sky Platform logic
+local skyEnabled = false
+local skyPlatform = nil
+local savedPos = nil
+
+skyButton.MouseButton1Click:Connect(function()
+	local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+	if not hrp then return end
+
+	if not skyEnabled then
+		savedPos = hrp.Position
+		skyEnabled = true
+		skyButton.Text = "Sky Platform: ON"
+		skyButton.BackgroundColor3 = Color3.fromRGB(0, 200, 100)
+
+		local skyY = 1000
+		local platform = Instance.new("Part")
+		platform.Size = Vector3.new(50, 1, 20)
+		platform.Position = Vector3.new(savedPos.X, skyY, savedPos.Z)
+		platform.Anchored = true
+		platform.Color = Color3.fromRGB(80, 80, 80)
+		platform.Material = Enum.Material.Metal
+		platform.Name = "SkyPlatform"
+		platform.Parent = workspace
+		skyPlatform = platform
+
+		hrp.CFrame = CFrame.new(platform.Position + Vector3.new(0, 5, 0))
+
+		-- Nếu đang orbit, nâng cả target nhưng giữ hướng
+		if orbitTarget and orbitTarget.Character and orbitTarget.Character:FindFirstChild("HumanoidRootPart") then
+			local targetHRP = orbitTarget.Character.HumanoidRootPart
+			targetHRP.CFrame = CFrame.new(targetHRP.Position.X, platform.Position.Y + 5, targetHRP.Position.Z)
+		end
+	else
+		skyEnabled = false
+		skyButton.Text = "Sky Platform: OFF"
+		skyButton.BackgroundColor3 = Color3.fromRGB(255, 170, 0)
+		if skyPlatform then skyPlatform:Destroy() end
+		if savedPos then
+			hrp.CFrame = CFrame.new(savedPos + Vector3.new(0, 5, 0))
+			if orbitTarget and orbitTarget.Character and orbitTarget.Character:FindFirstChild("HumanoidRootPart") then
+				local targetHRP = orbitTarget.Character.HumanoidRootPart
+				targetHRP.CFrame = CFrame.new(targetHRP.Position.X, savedPos.Y, targetHRP.Position.Z)
+			end
+		end
+	end
+end)
